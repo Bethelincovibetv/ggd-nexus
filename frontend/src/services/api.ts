@@ -26,3 +26,8 @@ export type Conversation={id:string,title:string,provider:string,created_at:stri
 export const sendChat=(prompt:string,provider:string,conversationId:string|null)=>request<{conversation_id:string,provider:string,reply:string}>('/api/chat',{method:'POST',body:JSON.stringify({prompt,provider,conversation_id:conversationId})})
 export const getConversations=()=>request<{conversations:Conversation[]}>('/api/conversations')
 export const getConversation=(id:string)=>request<{conversation:Conversation,messages:ChatMessage[]}>('/api/conversations/'+encodeURIComponent(id))
+
+export type NexusConfig={gemini_configured:boolean,gemini_model:string,ollama:{ollama_available:boolean,models:string[],configured_model:string}}
+export const getConfig=()=>request<NexusConfig>('/api/config')
+export const saveGeminiKey=(api_key:string)=>request<{ok:boolean,gemini_configured:boolean,message:string}>('/api/config/gemini',{method:'POST',body:JSON.stringify({api_key})})
+export const removeGeminiKey=()=>request<{ok:boolean,gemini_configured:boolean}>('/api/config/gemini',{method:'DELETE'})
