@@ -14,12 +14,21 @@ def init_db():
         conn.execute(text('''CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, provider TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)'''))
         conn.execute(text('''CREATE TABLE IF NOT EXISTS conversation_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, provider TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE)'''))
 
-def save_exchange(conversation_id: str, title: str, provider: str, prompt: str, reply: str):
+def save_user_message(conversation_id: str, title: str, prompt: str, requested_provider: str):
+    """Commit the user's message before contacting an external AI provider."""
     with engine.begin() as conn:
-        conn.execute(text('INSERT OR IGNORE INTO conversations (id, title, provider) VALUES (:id, :title, :provider)'), {'id': conversation_id, 'title': title[:80], 'provider': provider})
-        conn.execute(text("INSERT INTO conversation_messages (conversation_id, role, content, provider) VALUES (:id, 'user', :content, :provider)"), {'id': conversation_id, 'content': prompt, 'provider': provider})
+        conn.execute(text('INSERT OR IGNORE INTO conversations (id, title, provider) VALUES (:id, :title, :provider)'), {'id': conversation_id, 'title': title[:80] or 'New conversation', 'provider': requested_provider})
+        conn.execute(text("INSERT INTO conversation_messages (conversation_id, role, content, provider) VALUES (:id, 'user', :content, :provider)"), {'id': conversation_id, 'content': prompt, 'provider': requested_provider})
+        conn.execute(text('UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=:id'), {'id': conversation_id})
+
+def save_assistant_message(conversation_id: str, provider: str, reply: str):
+    with engine.begin() as conn:
         conn.execute(text("INSERT INTO conversation_messages (conversation_id, role, content, provider) VALUES (:id, 'assistant', :content, :provider)"), {'id': conversation_id, 'content': reply, 'provider': provider})
         conn.execute(text('UPDATE conversations SET provider=:provider, updated_at=CURRENT_TIMESTAMP WHERE id=:id'), {'id': conversation_id, 'provider': provider})
+
+def save_exchange(conversation_id: str, title: str, provider: str, prompt: str, reply: str):
+    save_user_message(conversation_id, title, prompt, provider)
+    save_assistant_message(conversation_id, provider, reply)
 
 def list_conversations():
     with engine.begin() as conn:
@@ -31,5 +40,5 @@ def get_conversation(conversation_id: str):
         conversation = conn.execute(text('SELECT id, title, provider, created_at, updated_at FROM conversations WHERE id=:id'), {'id': conversation_id}).mappings().first()
         if not conversation:
             return None
-        messages = conn.execute(text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id'), {'id': conversation_id}).mappings()
+        messages = conn.execute(text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id').mappings() if False else text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id'), {'id': conversation_id}).mappings()
         return {'conversation': dict(conversation), 'messages': [dict(row) for row in messages]}
