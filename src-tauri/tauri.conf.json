@@ -29,6 +29,9 @@
       "nsis"
     ],
     "shortDescription": "Hybrid AI desktop worker by Goodgift Digital",
-    "category": "Productivity"
+    "category": "Productivity",
+    "externalBin": [
+      "binaries/nexus-engine"
+    ]
   }
 }
