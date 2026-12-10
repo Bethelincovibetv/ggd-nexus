@@ -1,6 +1,11 @@
 import os
+from pathlib import Path
 from sqlalchemy import create_engine, text
-DB_PATH = os.getenv('NEXUS_DB_PATH', './nexus_tasks.db')
+
+_default_data_dir = Path(os.getenv("APPDATA", str(Path.home()))) / "Goodgift Digital" / "GGD Nexus"
+_default_data_dir.mkdir(parents=True, exist_ok=True)
+DB_PATH = os.getenv('NEXUS_DB_PATH', str(_default_data_dir / 'nexus_tasks.db'))
+Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
 engine = create_engine(f'sqlite:///{DB_PATH}', connect_args={'check_same_thread': False})
 
 def init_db():
