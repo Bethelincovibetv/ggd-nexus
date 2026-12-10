@@ -40,5 +40,5 @@ def get_conversation(conversation_id: str):
         conversation = conn.execute(text('SELECT id, title, provider, created_at, updated_at FROM conversations WHERE id=:id'), {'id': conversation_id}).mappings().first()
         if not conversation:
             return None
-        messages = conn.execute(text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id').mappings() if False else text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id'), {'id': conversation_id}).mappings()
+        messages = conn.execute(text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id'), {'id': conversation_id}).mappings()
         return {'conversation': dict(conversation), 'messages': [dict(row) for row in messages]}
