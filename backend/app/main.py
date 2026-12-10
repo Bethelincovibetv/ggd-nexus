@@ -75,16 +75,16 @@ async def chat(request: ChatRequest):
     conversation_id = request.conversation_id or str(uuid4())
     previous = get_conversation(conversation_id)
     history = previous['messages'][-12:] if previous else []
-    context = '\\n'.join(f"{item['role'].upper()}: {item['content']}" for item in history)
-    contextual_prompt = f"Previous conversation:\\n{context}\\n\\nUSER: {prompt}" if context else prompt
+    context = '\n'.join(f"{item['role'].upper()}: {item['content']}" for item in history)
+    contextual_prompt = f"Previous conversation:\n{context}\n\nUSER: {prompt}" if context else prompt
 
     # Persist first: a provider outage must never erase the user's submitted message.
     save_user_message(conversation_id, prompt[:80], prompt, request.provider)
     try:
         reply, provider = await generate_reply(contextual_prompt, request.provider)
     except ProviderError as exc:
-        raise HTTPException(status_code=503, detail=str(exc)) from exc
-    except Exception as exc:
-        raise HTTPException(status_code=502, detail='The AI provider returned an unexpected error. Your message is saved; you can retry it.') from exc
+        return {'conversation_id': conversation_id, 'provider': None, 'reply': None, 'error': str(exc)}
+    except Exception:
+        return {'conversation_id': conversation_id, 'provider': None, 'reply': None, 'error': 'The AI provider returned an unexpected error. Your message is saved; you can retry it.'}
     save_assistant_message(conversation_id, provider, reply)
     return {'conversation_id': conversation_id, 'provider': provider, 'reply': reply}
