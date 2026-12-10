@@ -28,6 +28,21 @@ class ConversationStorageTests(unittest.TestCase):
         self.assertEqual([message["role"] for message in result["messages"]], ["user", "assistant"])
         self.assertEqual(result["messages"][1]["content"], "Hi there")
 
+    def test_user_message_is_persisted_before_provider_reply(self):
+        self.storage.save_user_message("conversation-failed", "First prompt", "First prompt", "gemini")
+        result = self.storage.get_conversation("conversation-failed")
+        self.assertEqual(result["conversation"]["title"], "First prompt")
+        self.assertEqual(len(result["messages"]), 1)
+        self.assertEqual(result["messages"][0]["role"], "user")
+        self.assertEqual(result["messages"][0]["content"], "First prompt")
+
+    def test_assistant_reply_can_be_saved_after_user_message(self):
+        self.storage.save_user_message("conversation-2", "Hello", "Hello", "auto")
+        self.storage.save_assistant_message("conversation-2", "ollama", "Hi")
+        result = self.storage.get_conversation("conversation-2")
+        self.assertEqual([message["role"] for message in result["messages"]], ["user", "assistant"])
+        self.assertEqual(result["messages"][1]["provider"], "ollama")
+
     def test_unknown_conversation_returns_none(self):
         self.assertIsNone(self.storage.get_conversation("missing"))
 
