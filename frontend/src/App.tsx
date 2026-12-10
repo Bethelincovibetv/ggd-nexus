@@ -1,5 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react'
-import {Activity,Bot,CalendarClock,CheckCircle2,Command,FileText,Gauge,MessageSquare,Plus,Radio,Send,ShieldCheck,Sparkles,PanelLeftClose,PanelLeftOpen,LoaderCircle,AlertCircle} from 'lucide-react'
+import {Activity,Bot,CalendarClock,CheckCircle2,Command,FileText,Gauge,MessageSquare,Plus,Radio,Send,ShieldCheck,Sparkles,LoaderCircle,AlertCircle} from 'lucide-react'
 import {getHealth,getOllamaStatus,getConversations,getConversation,sendChat,type ChatMessage,type Conversation} from './services/api'
 
 const nav=[['Overview',Gauge],['AI Command',Command],['Workflows',CalendarClock],['Approvals',ShieldCheck],['Workspace',FileText]] as const
