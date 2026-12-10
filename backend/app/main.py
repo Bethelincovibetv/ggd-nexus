@@ -45,8 +45,8 @@ async def chat(request: ChatRequest):
     conversation_id = request.conversation_id or str(uuid4())
     previous = get_conversation(conversation_id)
     history = previous['messages'][-12:] if previous else []
-    context = '\\n'.join(f"{item['role'].upper()}: {item['content']}" for item in history)
-    contextual_prompt = f"Previous conversation:\\n{context}\\n\\nUSER: {prompt}" if context else prompt
+    context = '\n'.join(f"{item['role'].upper()}: {item['content']}" for item in history)
+    contextual_prompt = f"Previous conversation:\n{context}\n\nUSER: {prompt}" if context else prompt
     try:
         reply, provider = await generate_reply(contextual_prompt, request.provider)
     except ProviderError as exc:
