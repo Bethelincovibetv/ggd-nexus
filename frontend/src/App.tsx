@@ -7,7 +7,7 @@ export default function App(){
  const [health,setHealth]=useState(false),[ollama,setOllama]=useState(false),[active,setActive]=useState('AI Command')
  const [provider,setProvider]=useState('auto'),[prompt,setPrompt]=useState(''),[messages,setMessages]=useState<ChatMessage[]>([])
  const [conversationId,setConversationId]=useState<string|null>(null),[conversations,setConversations]=useState<Conversation[]>([])
- const [busy,setBusy]=useState(false),[error,setError]=useState(''),[sidebarOpen,setSidebarOpen]=useState(true)
+ const [busy,setBusy]=useState(false),[error,setError]=useState('')
  const endRef=useRef<HTMLDivElement>(null)
  const refreshConversations=useCallback(async()=>{try{const data=await getConversations();setConversations(data.conversations)}catch{}},[])
  useEffect(()=>{getHealth().then(x=>setHealth(!!x.ok)).catch(()=>setHealth(false));getOllamaStatus().then(x=>setOllama(!!x.ollama_available)).catch(()=>setOllama(false));refreshConversations()},[refreshConversations])
