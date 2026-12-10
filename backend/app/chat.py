@@ -47,7 +47,7 @@ async def _gemini(prompt: str, api_key: str) -> str:
     url = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
     try:
         async with httpx.AsyncClient(timeout=120) as client:
-            response = await client.post(url, params={"key": api_key}, json={
+            response = await client.post(url, headers={"x-goog-api-key": api_key}, json={
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {"temperature": 0.7}
             })
