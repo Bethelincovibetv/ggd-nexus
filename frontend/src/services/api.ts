@@ -1,9 +1,23 @@
 const API='http://127.0.0.1:8008'
 
 async function request<T>(path:string, options?:RequestInit):Promise<T>{
- const response=await fetch(`${API}${path}`,{...options,headers:{'Content-Type':'application/json',...(options?.headers||{})}})
- if(!response.ok){let message=`Engine request failed (${response.status})`;try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
- return response.json()
+ const method=(options?.method??'GET').toUpperCase()
+ // The packaged Python sidecar starts asynchronously with the Tauri window.
+ // Retry safe reads while it boots so the first history request is not lost.
+ const maxAttempts=method==='GET'?40:1
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  let response:Response
+  try{
+   response=await fetch(`${API}${path}`,{...options,headers:{'Content-Type':'application/json',...(options?.headers||{})}})
+  }catch(error){
+   if(method!=='GET'||attempt===maxAttempts-1)throw error
+   await new Promise(resolve=>setTimeout(resolve,500))
+   continue
+  }
+  if(!response.ok){let message=`Engine request failed (${response.status})`;try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
+  return response.json()
+ }
+ throw new Error('The Nexus engine did not become ready in time. Please restart the app and try again.')
 }
 export const getHealth=()=>request<{ok:boolean,version:string}>('/health')
 export const getOllamaStatus=()=>request<{ollama_available:boolean,models:string[],configured_model:string}>('/api/system/ollama-status')
