@@ -33,7 +33,7 @@ jobs:
         run: npm install
       - name: Install Python engine dependencies
         run: pip install -r backend/requirements.txt
-      - name: Package Python sidecar
+      - name: Test backend persistence\n        working-directory: backend\n        run: python -m unittest discover -s tests -v\n      - name: Package Python sidecar
         shell: pwsh
         run: |
           pyinstaller --onefile --name nexus-engine --paths backend --distpath src-tauri/binaries backend/engine.py
