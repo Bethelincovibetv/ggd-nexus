@@ -3,7 +3,7 @@ name: Windows desktop build
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, 'feat/**']
     paths:
       - 'frontend/**'
       - 'backend/**'
@@ -33,6 +33,9 @@ jobs:
         run: npm install
       - name: Install Python engine dependencies
         run: pip install -r backend/requirements.txt
+      - name: Test backend persistence
+        working-directory: backend
+        run: python -m unittest discover -s tests -v
       - name: Package Python sidecar
         shell: pwsh
         run: |
