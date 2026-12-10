@@ -38,6 +38,10 @@ jobs:
         run: |
           pyinstaller --onefile --name nexus-engine --paths backend --distpath src-tauri/binaries backend/engine.py
           Rename-Item src-tauri/binaries/nexus-engine.exe nexus-engine-x86_64-pc-windows-msvc.exe
+      - name: Generate Windows application icon
+        run: |
+          python -m pip install Pillow
+          python scripts/create_windows_icon.py
       - name: Build Windows installer
         run: npm run desktop:build
       - name: Upload installer
