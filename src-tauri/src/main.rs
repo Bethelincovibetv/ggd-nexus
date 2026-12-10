@@ -7,7 +7,7 @@ struct EngineChild(Mutex<Option<CommandChild>>);
 impl Drop for EngineChild {
     fn drop(&mut self) {
         if let Ok(child_slot) = self.0.get_mut() {
-            if let Some(child) = child_slot.as_mut() {
+            if let Some(child) = child_slot.take() {
                 let _ = child.kill();
             }
         }
