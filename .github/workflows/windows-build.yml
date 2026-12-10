@@ -2,8 +2,10 @@ name: Windows desktop build
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [main]
   push:
-    branches: [main, 'feat/**']
+    branches: [main, 'feat/**', 'fix/**']
     paths:
       - 'frontend/**'
       - 'backend/**'
