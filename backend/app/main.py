@@ -217,6 +217,8 @@ async def ollama_delete_model(model_name: str):
 async def ollama_import_gguf(model_name: str = Form(...), file: UploadFile = File(...)):
     if not file.filename or not file.filename.lower().endswith(".gguf"):
         raise HTTPException(status_code=422, detail="Select a .gguf model file.")
+    if file.size is not None and file.size > 25 * 1024 * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="GGUF uploads are limited to 25 GB.")
     temporary = None
     try:
         with tempfile.NamedTemporaryFile(prefix="nexus-gguf-", suffix=".gguf", delete=False) as temp:
