@@ -171,3 +171,81 @@ async def chat(request: ChatRequest):
         return {"conversation_id": conversation_id, "provider": None, "model": None, "reply": None, "error": "The AI provider returned an unexpected error. Your message is saved; you can retry it."}
     save_assistant_message(conversation_id, actual_provider, reply)
     return {"conversation_id": conversation_id, "provider": actual_provider, "model": actual_model, "reply": reply}
+
+
+# Ollama Model Studio endpoints. Long-running operations are tracked in-memory for this engine session.
+import tempfile
+import shutil
+from pathlib import Path
+from fastapi import UploadFile, File, Form
+from .models import ollama_manager
+
+
+class OllamaPullRequest(BaseModel):
+    model_name: str = Field(min_length=1, max_length=64)
+
+
+@app.get("/api/models/ollama")
+async def ollama_models():
+    try:
+        return {"models": await ollama_manager.list_installed_models()}
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/models/ollama/pull")
+async def ollama_pull(request: OllamaPullRequest):
+    try:
+        operation_id = await ollama_manager.start_pull(request.model_name)
+        return {"operation_id": operation_id}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@app.delete("/api/models/ollama/{model_name}")
+async def ollama_delete_model(model_name: str):
+    try:
+        await ollama_manager.delete_model(model_name)
+        return {"ok": True}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+
+@app.post("/api/models/ollama/import-gguf")
+async def ollama_import_gguf(model_name: str = Form(...), file: UploadFile = File(...)):
+    if not file.filename or not file.filename.lower().endswith(".gguf"):
+        raise HTTPException(status_code=422, detail="Select a .gguf model file.")
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(prefix="nexus-gguf-", suffix=".gguf", delete=False) as temp:
+            temporary = Path(temp.name)
+            shutil.copyfileobj(file.file, temp)
+        if temporary.stat().st_size > 25 * 1024 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="GGUF uploads are limited to 25 GB.")
+        operation_id = await ollama_manager.import_gguf(temporary, model_name)
+        return {"operation_id": operation_id}
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    except RuntimeError as exc:
+        raise HTTPException(status_code=507, detail=str(exc)) from exc
+    finally:
+        if temporary:
+            temporary.unlink(missing_ok=True)
+        await file.close()
+
+
+@app.get("/api/models/operations/{operation_id}")
+def get_model_operation(operation_id: str):
+    result = ollama_manager.get_operation(operation_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Model operation not found. Operations do not survive an application restart.")
+    return result
+
+
+@app.post("/api/models/operations/{operation_id}/cancel")
+async def cancel_model_operation(operation_id: str):
+    if not await ollama_manager.cancel_operation(operation_id):
+        raise HTTPException(status_code=404, detail="This model operation is no longer running.")
+    return {"ok": True, "status": "cancelled"}
