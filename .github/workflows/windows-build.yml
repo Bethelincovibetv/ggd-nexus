@@ -2,8 +2,10 @@ name: Windows desktop build
 
 on:
   workflow_dispatch:
-  push:
+  pull_request:
     branches: [main]
+  push:
+    branches: [main, 'feat/**', 'fix/**']
     paths:
       - 'frontend/**'
       - 'backend/**'
@@ -33,10 +35,13 @@ jobs:
         run: npm install
       - name: Install Python engine dependencies
         run: pip install -r backend/requirements.txt
+      - name: Test backend persistence
+        working-directory: backend
+        run: python -m unittest discover -s tests -v
       - name: Package Python sidecar
         shell: pwsh
         run: |
-          pyinstaller --onefile --name nexus-engine --paths backend --distpath src-tauri/binaries backend/engine.py
+          pyinstaller --onefile --name nexus-engine --paths backend --collect-all keyring --collect-all win32ctypes --collect-all multipart --distpath src-tauri/binaries backend/engine.py
           Rename-Item src-tauri/binaries/nexus-engine.exe nexus-engine-x86_64-pc-windows-msvc.exe
       - name: Generate Windows application icon
         run: |

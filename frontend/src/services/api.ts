@@ -1,3 +1,47 @@
 const API='http://127.0.0.1:8008'
-export async function getHealth(){const r=await fetch(`${API}/health`);if(!r.ok)throw new Error(`Engine ${r.status}`);return r.json()}
-export async function getOllamaStatus(){const r=await fetch(`${API}/api/system/ollama-status`);if(!r.ok)throw new Error(`Ollama status ${r.status}`);return r.json()}
+
+async function request<T>(path:string, options?:RequestInit):Promise<T>{
+ const method=(options?.method??'GET').toUpperCase()
+ const maxAttempts=method==='GET'?40:1
+ for(let attempt=0;attempt<maxAttempts;attempt++){
+  let response:Response
+  try{response=await fetch(API+path,{...options,headers:{'Content-Type':'application/json',...(options?.headers||{})}})}
+  catch(error){if(method!=='GET'||attempt===maxAttempts-1)throw error;await new Promise(resolve=>setTimeout(resolve,500));continue}
+  if(!response.ok){let message='Engine request failed ('+response.status+')';try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
+  return response.json()
+ }
+ throw new Error('The Nexus engine did not become ready in time. Please restart the app and try again.')
+}
+export const getHealth=()=>request<{ok:boolean,version:string}>('/health')
+export const getOllamaStatus=()=>request<{ollama_available:boolean,models:string[],configured_model:string}>('/api/system/ollama-status')
+export type ChatMessage={role:'user'|'assistant',content:string,provider?:string,model?:string}
+export type Conversation={id:string,title:string,provider:string,created_at:string,updated_at:string}
+export const sendChat=(prompt:string,provider:string,conversationId:string|null,model?:string|null)=>request<{conversation_id:string,provider:string|null,model?:string|null,reply:string|null,error?:string}>('/api/chat',{method:'POST',body:JSON.stringify({prompt,provider,model:model||null,conversation_id:conversationId})})
+export const getConversations=()=>request<{conversations:Conversation[]}>('/api/conversations')
+export const getConversation=(id:string)=>request<{conversation:Conversation,messages:ChatMessage[]}>('/api/conversations/'+encodeURIComponent(id))
+export type NexusConfig={gemini_configured:boolean,gemini_model:string,ollama:{ollama_available:boolean,models:string[],configured_model:string}}
+export const getConfig=()=>request<NexusConfig>('/api/config')
+export const saveGeminiKey=(api_key:string)=>request<{ok:boolean,gemini_configured:boolean,message:string}>('/api/config/gemini',{method:'POST',body:JSON.stringify({api_key})})
+export const removeGeminiKey=()=>request<{ok:boolean,gemini_configured:boolean}>('/api/config/gemini',{method:'DELETE'})
+export type ProviderType='gemini'|'openai'|'ollama'
+export type Provider={id:string,type:ProviderType,name:string,enabled:boolean,base_url:string|null,model:string|null,configured:boolean,credential_configured:boolean}
+export const getProviders=()=>request<{providers:Provider[]}>('/api/providers')
+export const saveProvider=(id:string,data:{type:ProviderType,name:string,base_url:string|null,model:string|null,enabled:boolean})=>request<{provider:Provider}>('/api/providers/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(data)})
+export const saveProviderCredential=(id:string,api_key:string)=>request<{ok:boolean,credential_configured:boolean}>('/api/providers/'+encodeURIComponent(id)+'/credential',{method:'PUT',body:JSON.stringify({api_key})})
+export const testProvider=(id:string)=>request<{ok:boolean,provider:string,model:string|null,message:string}>('/api/providers/'+encodeURIComponent(id)+'/test',{method:'POST'})
+export const getProviderModels=(id:string)=>request<{models:{id:string,name:string,size?:number|null}[]}>('/api/providers/'+encodeURIComponent(id)+'/models')
+export const deleteProvider=(id:string)=>request<{ok:boolean}>('/api/providers/'+encodeURIComponent(id),{method:'DELETE'})
+
+export type OllamaModel={name:string,size:number|null,digest:string|null,modified_at:string|null}
+export type ModelOperation={id:string,kind:string,model:string,status:string,completed:number,total:number|null,message:string}
+export const getOllamaModels=()=>request<{models:OllamaModel[]}>('/api/models/ollama')
+export const startOllamaPull=(model_name:string)=>request<{operation_id:string}>('/api/models/ollama/pull',{method:'POST',body:JSON.stringify({model_name})})
+export const deleteOllamaModel=(name:string)=>request<{ok:boolean}>('/api/models/ollama/'+encodeURIComponent(name),{method:'DELETE'})
+export const getModelOperation=(id:string)=>request<ModelOperation>('/api/models/operations/'+encodeURIComponent(id))
+export const cancelModelOperation=(id:string)=>request<{ok:boolean}>('/api/models/operations/'+encodeURIComponent(id)+'/cancel',{method:'POST'})
+export async function importGGUF(file:File,model_name:string):Promise<{operation_id:string}>{
+ const form=new FormData();form.append('file',file);form.append('model_name',model_name)
+ const response=await fetch(API+'/api/models/ollama/import-gguf',{method:'POST',body:form})
+ if(!response.ok){let message='GGUF import upload failed ('+response.status+')';try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
+ return response.json()
+}
