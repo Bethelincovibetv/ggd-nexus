@@ -10,11 +10,11 @@ from pathlib import Path
 import httpx
 
 BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434").rstrip("/")
-DATA_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "Goodgift Digital" / "GGD Nexus" / "models"
+DATA_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "GGD-Nexus" / "models"
 IMPORT_DIR = DATA_DIR / "imports"
 OPERATIONS: dict[str, dict] = {}
 _TASKS: dict[str, asyncio.Task] = {}
-_CANCEL: dict[str, asyncio.Event] = {}
+_CANCEL: dict[str, asyncio.Event] = {}\n_PROCESSES: dict[str, asyncio.subprocess.Process] = {}
 
 
 def validate_model_name(value: str) -> str:
