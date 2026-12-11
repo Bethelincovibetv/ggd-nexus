@@ -31,3 +31,17 @@ export const saveProviderCredential=(id:string,api_key:string)=>request<{ok:bool
 export const testProvider=(id:string)=>request<{ok:boolean,provider:string,model:string|null,message:string}>('/api/providers/'+encodeURIComponent(id)+'/test',{method:'POST'})
 export const getProviderModels=(id:string)=>request<{models:{id:string,name:string,size?:number|null}[]}>('/api/providers/'+encodeURIComponent(id)+'/models')
 export const deleteProvider=(id:string)=>request<{ok:boolean}>('/api/providers/'+encodeURIComponent(id),{method:'DELETE'})
+
+export type OllamaModel={name:string,size:number|null,digest:string|null,modified_at:string|null}
+export type ModelOperation={id:string,kind:string,model:string,status:string,completed:number,total:number|null,message:string}
+export const getOllamaModels=()=>request<{models:OllamaModel[]}>('/api/models/ollama')
+export const startOllamaPull=(model_name:string)=>request<{operation_id:string}>('/api/models/ollama/pull',{method:'POST',body:JSON.stringify({model_name})})
+export const deleteOllamaModel=(name:string)=>request<{ok:boolean}>('/api/models/ollama/'+encodeURIComponent(name),{method:'DELETE'})
+export const getModelOperation=(id:string)=>request<ModelOperation>('/api/models/operations/'+encodeURIComponent(id))
+export const cancelModelOperation=(id:string)=>request<{ok:boolean}>('/api/models/operations/'+encodeURIComponent(id)+'/cancel',{method:'POST'})
+export async function importGGUF(file:File,model_name:string):Promise<{operation_id:string}>{
+ const form=new FormData();form.append('file',file);form.append('model_name',model_name)
+ const response=await fetch(API+'/api/models/ollama/import-gguf',{method:'POST',body:form})
+ if(!response.ok){let message='GGUF import upload failed ('+response.status+')';try{const data=await response.json();message=data.detail||message}catch{}throw new Error(message)}
+ return response.json()
+}
