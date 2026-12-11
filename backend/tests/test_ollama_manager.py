@@ -37,7 +37,7 @@ class OllamaModelManagerTests(unittest.TestCase):
 
     def test_pull_records_streamed_progress(self):
         def handler(request):
-            return httpx.Response(200, content=b'{"status":"pulling","completed":50,"total":100}\\n{"status":"success"}\\n')
+            return httpx.Response(200, content=b'{"status":"pulling","completed":50,"total":100}\n{"status":"success"}\n')
         transport = httpx.MockTransport(handler)
         original = httpx.AsyncClient
         def factory(**kwargs):
