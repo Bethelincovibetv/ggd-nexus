@@ -14,7 +14,8 @@ DATA_DIR = Path(os.getenv("APPDATA", str(Path.home()))) / "GGD-Nexus" / "models"
 IMPORT_DIR = DATA_DIR / "imports"
 OPERATIONS: dict[str, dict] = {}
 _TASKS: dict[str, asyncio.Task] = {}
-_CANCEL: dict[str, asyncio.Event] = {}\n_PROCESSES: dict[str, asyncio.subprocess.Process] = {}
+_CANCEL: dict[str, asyncio.Event] = {}
+_PROCESSES: dict[str, asyncio.subprocess.Process] = {}
 
 
 def validate_model_name(value: str) -> str:
@@ -128,6 +129,7 @@ async def _run_import(operation_id: str, gguf_path: Path, model_name: str):
             "ollama", "create", model_name, "-f", str(modelfile),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT
         )
+        _PROCESSES[operation_id] = process
         try:
             output, _ = await asyncio.wait_for(process.communicate(), timeout=7200)
         except asyncio.TimeoutError:
@@ -140,6 +142,12 @@ async def _run_import(operation_id: str, gguf_path: Path, model_name: str):
             state.update(status="failed", message="Ollama could not register the GGUF model: " + details)
         else:
             state.update(status="completed", message="GGUF model imported and registered with Ollama.")
+    except asyncio.CancelledError:
+        process = _PROCESSES.get(operation_id)
+        if process and process.returncode is None:
+            process.kill()
+            await process.wait()
+        state.update(status="cancelled", message="GGUF import cancelled. The copied GGUF file was retained.")
     except FileNotFoundError:
         state.update(status="failed", message="Ollama CLI was not found. Install Ollama and ensure its command is on PATH.")
     except Exception:
@@ -151,6 +159,7 @@ async def _run_import(operation_id: str, gguf_path: Path, model_name: str):
             pass
         _TASKS.pop(operation_id, None)
         _CANCEL.pop(operation_id, None)
+        _PROCESSES.pop(operation_id, None)
 
 
 def get_operation(operation_id: str) -> dict | None:
@@ -164,6 +173,9 @@ async def cancel_operation(operation_id: str) -> bool:
     event.set()
     task = _TASKS.get(operation_id)
     if task:
+        process = _PROCESSES.get(operation_id)
+        if process and process.returncode is None:
+            process.kill()
         task.cancel()
     OPERATIONS[operation_id].update(status="cancelled", message="Cancellation requested.")
     return True
