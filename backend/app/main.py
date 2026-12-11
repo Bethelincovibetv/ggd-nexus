@@ -52,7 +52,7 @@ async def get_ollama_status():
 
 @app.get("/api/config")
 async def get_config_legacy():
-    return {"gemini_configured": bool(get_gemini_key()), "gemini_model": "gemini-2.5-flash", "ollama": await ollama_status()}
+    return {"gemini_configured": bool(get_gemini_key()) or get_provider_secret_safe("gemini"), "gemini_model": "gemini-2.5-flash", "ollama": await ollama_status()}
 
 
 @app.post("/api/config/gemini")
