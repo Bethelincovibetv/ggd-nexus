@@ -12,6 +12,7 @@ def init_db():
     with engine.begin() as conn:
         conn.execute(text('''CREATE TABLE IF NOT EXISTS task_events (id INTEGER PRIMARY KEY AUTOINCREMENT, task_id TEXT NOT NULL, event_type TEXT NOT NULL, message TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP)'''))
         conn.execute(text('''CREATE TABLE IF NOT EXISTS conversations (id TEXT PRIMARY KEY, title TEXT NOT NULL, provider TEXT NOT NULL, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)'''))
+        conn.execute(text('''CREATE TABLE IF NOT EXISTS provider_configs (id TEXT PRIMARY KEY, type TEXT NOT NULL, name TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 1, base_url TEXT, model TEXT, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP)'''))
         conn.execute(text('''CREATE TABLE IF NOT EXISTS conversation_messages (id INTEGER PRIMARY KEY AUTOINCREMENT, conversation_id TEXT NOT NULL, role TEXT NOT NULL, content TEXT NOT NULL, provider TEXT, created_at DATETIME DEFAULT CURRENT_TIMESTAMP, FOREIGN KEY(conversation_id) REFERENCES conversations(id) ON DELETE CASCADE)'''))
 
 def save_user_message(conversation_id: str, title: str, prompt: str, requested_provider: str):
@@ -42,3 +43,28 @@ def get_conversation(conversation_id: str):
             return None
         messages = conn.execute(text('SELECT role, content, provider, created_at FROM conversation_messages WHERE conversation_id=:id ORDER BY id'), {'id': conversation_id}).mappings()
         return {'conversation': dict(conversation), 'messages': [dict(row) for row in messages]}
+
+
+def list_provider_configs():
+    with engine.begin() as conn:
+        rows = conn.execute(text('SELECT id, type, name, enabled, base_url, model, updated_at FROM provider_configs ORDER BY name')).mappings()
+        return [dict(row) for row in rows]
+
+
+def get_provider_config(provider_id: str):
+    with engine.begin() as conn:
+        row = conn.execute(text('SELECT id, type, name, enabled, base_url, model, updated_at FROM provider_configs WHERE id=:id'), {'id': provider_id}).mappings().first()
+        return dict(row) if row else None
+
+
+def save_provider_config(config: dict):
+    with engine.begin() as conn:
+        conn.execute(text('''INSERT INTO provider_configs (id, type, name, enabled, base_url, model)
+            VALUES (:id, :type, :name, :enabled, :base_url, :model)
+            ON CONFLICT(id) DO UPDATE SET type=excluded.type, name=excluded.name, enabled=excluded.enabled,
+            base_url=excluded.base_url, model=excluded.model, updated_at=CURRENT_TIMESTAMP'''), config)
+
+
+def delete_provider_config(provider_id: str):
+    with engine.begin() as conn:
+        conn.execute(text('DELETE FROM provider_configs WHERE id=:id'), {'id': provider_id})
