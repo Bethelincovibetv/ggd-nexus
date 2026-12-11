@@ -1,3 +1,4 @@
+import os
 from __future__ import annotations
 
 from urllib.parse import urlparse
@@ -7,7 +8,7 @@ from .storage import list_provider_configs, get_provider_config, save_provider_c
 DEFAULTS = {
     "gemini": {"type": "gemini", "name": "Google Gemini", "base_url": None, "model": "gemini-2.5-flash"},
     "openrouter": {"type": "openai", "name": "OpenRouter", "base_url": "https://openrouter.ai/api/v1", "model": None},
-    "ollama": {"type": "ollama", "name": "Ollama Local", "base_url": __import__("os").getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"), "model": None},
+    "ollama": {"type": "ollama", "name": "Ollama Local", "base_url": os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434"), "model": None},
     "custom": {"type": "openai", "name": "Custom OpenAI-compatible", "base_url": None, "model": None},
 }
 
